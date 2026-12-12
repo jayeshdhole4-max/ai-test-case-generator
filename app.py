@@ -10,109 +10,118 @@ import streamlit as st
 st.set_page_config(
     page_title="AI-Assisted QA Agent | Test Case Generator",
     page_icon="🤖",
-    layout="centered",
+    layout="wide",
     initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
-        /* Futuristic AI Agent Badge */
+        /* Hide default Streamlit top toolbar for a cleaner app look */
+        header[data-testid="stHeader"] {
+            background: transparent;
+        }
+        #MainMenu {
+            visibility: hidden;
+        }
+
+        /* Open, breathable container with generous spacing */
+        .block-container {
+            max-width: 880px !important;
+            padding-top: 3rem !important;
+            padding-bottom: 4rem !important;
+            padding-left: 2rem !important;
+            padding-right: 2rem !important;
+        }
+
+        /* Subtle Violet/Indigo Agent Pill Badge */
         .agent-badge {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(6, 182, 212, 0.15));
-            border: 1px solid rgba(99, 102, 241, 0.45);
-            color: #38bdf8;
+            background: rgba(139, 92, 246, 0.14);
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            color: #c4b5fd;
             padding: 6px 16px;
             border-radius: 999px;
             font-size: 0.85rem;
             font-weight: 600;
-            letter-spacing: 0.5px;
-            margin-bottom: 10px;
-            box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
-        }
-
-        /* Futuristic Gradient Title */
-        .futuristic-title {
-            font-size: 2.1rem;
-            font-weight: 800;
-            background: linear-gradient(90deg, #818cf8 0%, #38bdf8 50%, #2dd4bf 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 6px;
-            line-height: 1.2;
+            letter-spacing: 0.4px;
+            margin-bottom: 12px;
         }
 
         .agent-subtitle {
-            color: #94a3b8;
-            font-size: 0.98rem;
-            margin-bottom: 20px;
-            line-height: 1.5;
+            color: #9ca3af;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            margin-top: -6px;
+            margin-bottom: 28px;
         }
 
-        /* Futuristic Primary Button (Replaces Default Red) */
+        /* Distinct Emerald-Teal Primary Button */
         div.stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%) !important;
+            background: linear-gradient(135deg, #10b981 0%, #0d9488 100%) !important;
             color: #ffffff !important;
             border: none !important;
             border-radius: 10px !important;
-            padding: 0.55rem 1.4rem !important;
+            padding: 0.6rem 1.5rem !important;
             font-weight: 600 !important;
             letter-spacing: 0.3px !important;
-            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35) !important;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28) !important;
             transition: all 0.2s ease-in-out !important;
         }
 
         div.stButton > button[kind="primary"]:hover {
             transform: translateY(-1px) !important;
-            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5) !important;
+            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4) !important;
         }
 
-        /* Sleek Secondary Reset Button */
+        /* Clean Secondary Reset Button */
         div.stButton > button[kind="secondary"] {
-            background: rgba(148, 163, 184, 0.1) !important;
+            background: rgba(148, 163, 184, 0.08) !important;
             border: 1px solid rgba(148, 163, 184, 0.35) !important;
             border-radius: 10px !important;
-            padding: 0.55rem 1.2rem !important;
+            padding: 0.6rem 1.3rem !important;
             font-weight: 500 !important;
             transition: all 0.2s ease-in-out !important;
         }
 
         div.stButton > button[kind="secondary"]:hover {
-            border-color: #38bdf8 !important;
-            color: #38bdf8 !important;
+            border-color: #cbd5e1 !important;
+            color: #f8fafc !important;
         }
 
-        /* Futuristic Download Button */
+        /* Indigo Download Button for Clear Visual Distinction */
         div.stDownloadButton > button {
-            background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%) !important;
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
             color: #ffffff !important;
             border: none !important;
             border-radius: 10px !important;
-            padding: 0.55rem 1.4rem !important;
+            padding: 0.6rem 1.4rem !important;
             font-weight: 600 !important;
-            box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3) !important;
+            margin-bottom: 12px !important;
+            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3) !important;
         }
 
-        /* Footer Copyright Styling */
+        /* Spacious Footer Copyright */
         .footer-copy {
             text-align: center;
-            color: #64748b;
+            color: #6b7280;
             font-size: 0.85rem;
-            margin-top: 2.5rem;
-            padding-top: 1rem;
-            border-top: 1px solid rgba(148, 163, 184, 0.2);
+            margin-top: 4rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.18);
         }
     </style>
 
-    <div class="agent-badge">🤖 AI-Assisted QA Agent • v1.0</div>
-    <div class="futuristic-title">Test Case Generator Agent</div>
-    <p class="agent-subtitle">
-        An intelligent QA assistant that analyzes your software requirements, identifies edge cases, and builds an export-ready Excel test suite in seconds.
-    </p>
+    <div class="agent-badge">🤖 AI-Assisted QA Agent</div>
     """,
+    unsafe_allow_html=True,
+)
+
+st.title("Test Case Generator Agent")
+st.markdown(
+    '<p class="agent-subtitle">An intelligent QA assistant that analyzes your software requirements, identifies edge cases, and builds an export-ready Excel test suite in seconds.</p>',
     unsafe_allow_html=True,
 )
 
@@ -143,17 +152,18 @@ def reset_app():
 api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
 requirement = st.text_area(
-    "Paste Requirement / User Story:",
+    "Enter your requirements:",
     key="requirement_input",
-    height=140,
+    height=160,
     placeholder=(
         "Example: Users should be able to log in using a registered email and password. "
         "Display an error message for invalid credentials and lock the account after 3 failed attempts."
     ),
 )
 
-# Compact horizontal button row sized naturally to text length
-btn_col1, btn_col2, _ = st.columns([1.8, 1.1, 3.1])
+st.write("")  # Adds clean vertical breathing room before buttons
+
+btn_col1, btn_col2, _ = st.columns([1.6, 1.0, 4.4])
 with btn_col1:
     generate_clicked = st.button("✨ Generate Test Cases", type="primary")
 with btn_col2:
@@ -163,7 +173,7 @@ if generate_clicked:
     if not api_key:
         st.error("Missing GEMINI_API_KEY. Please add it in Streamlit App Settings -> Secrets.")
     elif not requirement.strip():
-        st.warning("Please paste a requirement before running the QA Agent.")
+        st.warning("Please enter your requirements before running the QA Agent.")
     else:
         with st.spinner("🤖 QA Agent is analyzing requirements & designing test cases..."):
             try:
@@ -210,6 +220,7 @@ if generate_clicked:
 
 if st.session_state.generated_df is not None:
     df = st.session_state.generated_df
+    st.write("")
     st.divider()
     st.success(f"✅ QA Agent generated {len(df)} test cases!")
 
