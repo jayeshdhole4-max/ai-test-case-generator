@@ -17,31 +17,102 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+        /* Futuristic AI Agent Badge */
         .agent-badge {
-            display: inline-block;
-            background: linear-gradient(90deg, #1e3a8a 0%, #3b82f6 100%);
-            color: white;
-            padding: 5px 14px;
-            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(6, 182, 212, 0.15));
+            border: 1px solid rgba(99, 102, 241, 0.45);
+            color: #38bdf8;
+            padding: 6px 16px;
+            border-radius: 999px;
             font-size: 0.85rem;
             font-weight: 600;
-            letter-spacing: 0.4px;
-            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
         }
+
+        /* Futuristic Gradient Title */
+        .futuristic-title {
+            font-size: 2.1rem;
+            font-weight: 800;
+            background: linear-gradient(90deg, #818cf8 0%, #38bdf8 50%, #2dd4bf 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+            line-height: 1.2;
+        }
+
         .agent-subtitle {
-            color: #4b5563;
-            font-size: 1rem;
-            margin-bottom: 18px;
+            color: #94a3b8;
+            font-size: 0.98rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* Futuristic Primary Button (Replaces Default Red) */
+        div.stButton > button[kind="primary"] {
+            background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            padding: 0.55rem 1.4rem !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.3px !important;
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35) !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+
+        div.stButton > button[kind="primary"]:hover {
+            transform: translateY(-1px) !important;
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5) !important;
+        }
+
+        /* Sleek Secondary Reset Button */
+        div.stButton > button[kind="secondary"] {
+            background: rgba(148, 163, 184, 0.1) !important;
+            border: 1px solid rgba(148, 163, 184, 0.35) !important;
+            border-radius: 10px !important;
+            padding: 0.55rem 1.2rem !important;
+            font-weight: 500 !important;
+            transition: all 0.2s ease-in-out !important;
+        }
+
+        div.stButton > button[kind="secondary"]:hover {
+            border-color: #38bdf8 !important;
+            color: #38bdf8 !important;
+        }
+
+        /* Futuristic Download Button */
+        div.stDownloadButton > button {
+            background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%) !important;
+            color: #ffffff !important;
+            border: none !important;
+            border-radius: 10px !important;
+            padding: 0.55rem 1.4rem !important;
+            font-weight: 600 !important;
+            box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3) !important;
+        }
+
+        /* Footer Copyright Styling */
+        .footer-copy {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-top: 2.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.2);
         }
     </style>
-    <div class="agent-badge">🤖 AI-Assisted QA Agent</div>
-    """,
-    unsafe_allow_html=True,
-)
 
-st.title("Test Case Generator Agent")
-st.markdown(
-    '<p class="agent-subtitle">An intelligent QA assistant that analyzes your software requirements, identifies edge cases, and builds an export-ready Excel test suite in seconds.</p>',
+    <div class="agent-badge">🤖 AI-Assisted QA Agent • v1.0</div>
+    <div class="futuristic-title">Test Case Generator Agent</div>
+    <p class="agent-subtitle">
+        An intelligent QA assistant that analyzes your software requirements, identifies edge cases, and builds an export-ready Excel test suite in seconds.
+    </p>
+    """,
     unsafe_allow_html=True,
 )
 
@@ -81,13 +152,12 @@ requirement = st.text_area(
     ),
 )
 
-col1, col2 = st.columns([3, 1])
-with col1:
-    generate_clicked = st.button(
-        "✨ Generate Test Cases", type="primary", use_container_width=True
-    )
-with col2:
-    st.button("🔄 Reset", on_click=reset_app, use_container_width=True)
+# Compact horizontal button row sized naturally to text length
+btn_col1, btn_col2, _ = st.columns([1.8, 1.1, 3.1])
+with btn_col1:
+    generate_clicked = st.button("✨ Generate Test Cases", type="primary")
+with btn_col2:
+    st.button("🔄 Reset", type="secondary", on_click=reset_app)
 
 if generate_clicked:
     if not api_key:
@@ -153,10 +223,15 @@ if st.session_state.generated_df is not None:
         data=excel_data,
         file_name="QA_Agent_Test_Cases.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        use_container_width=True,
     )
 
     st.dataframe(df, use_container_width=True, hide_index=True)
 
-st.markdown("---")
-st.caption("Built by Jayesh Dhole • AI-Assisted QA Prototype")
+st.markdown(
+    """
+    <div class="footer-copy">
+        © 2026 Jayesh Dhole • AI-Assisted QA Agent Prototype • All Rights Reserved
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
