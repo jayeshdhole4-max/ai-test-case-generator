@@ -17,9 +17,13 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
         .block-container {
-            padding-top: 2rem !important;
-            padding-bottom: 2rem !important;
+            padding-top: 3.8rem !important;
+            padding-bottom: 2.5rem !important;
             max-width: 820px !important;
         }
 
@@ -55,6 +59,7 @@ st.markdown(
             color: rgba(148, 163, 184, 0.55) !important;
         }
 
+        /* Primary Button (Generate Test Cases) */
         div[data-testid="stButton"] button[kind="primary"] {
             background: linear-gradient(90deg, #6366f1 0%, #0ea5e9 100%) !important;
             color: #ffffff !important;
@@ -72,6 +77,7 @@ st.markdown(
             box-shadow: 0 6px 18px rgba(14, 165, 233, 0.45) !important;
         }
 
+        /* Secondary Button (Reset) */
         div[data-testid="stButton"] button[kind="secondary"] {
             background-color: #1e2025 !important;
             color: #e2e8f0 !important;
@@ -87,6 +93,11 @@ st.markdown(
             border-color: #4b5563 !important;
         }
 
+        /* Download Button - Greenish Gradient & Same Width as Generate Button */
+        div[data-testid="stDownloadButton"] {
+            display: flex;
+            justify-content: flex-end;
+        }
         div[data-testid="stDownloadButton"] button {
             background: linear-gradient(90deg, #059669 0%, #10b981 100%) !important;
             color: #ffffff !important;
@@ -104,6 +115,15 @@ st.markdown(
             box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45) !important;
         }
 
+        /* Section Title next to Download Button */
+        .results-heading {
+            font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+            font-weight: 700;
+            margin: 0;
+            padding: 4px 0;
+        }
+
+        /* Test Case Cards */
         .tc-header {
             display: flex;
             flex-wrap: wrap;
@@ -150,16 +170,50 @@ st.markdown(
             margin-bottom: 10px;
         }
 
+        /* Floating Upward Arrow Button */
+        .scroll-top-btn {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1 0%, #0ea5e9 100%);
+            color: #ffffff !important;
+            text-decoration: none !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(14, 165, 233, 0.45);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .scroll-top-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.65);
+        }
+
         @media (max-width: 640px) {
             .block-container {
                 padding-left: 1rem !important;
                 padding-right: 1rem !important;
+            }
+            div[data-testid="stDownloadButton"] {
+                justify-content: stretch;
             }
             div[data-testid="stButton"] button[kind="primary"],
             div[data-testid="stButton"] button[kind="secondary"],
             div[data-testid="stDownloadButton"] button {
                 width: 100% !important;
                 min-width: 100% !important;
+            }
+            .scroll-top-btn {
+                bottom: 16px;
+                right: 16px;
+                width: 40px;
+                height: 40px;
             }
         }
 
@@ -198,6 +252,9 @@ def reset_app():
     st.session_state.requirement_input = ""
     st.session_state.generated_df = None
 
+
+# Top Anchor for Quick Scroll-to-Top Navigation
+st.markdown('<div id="top-section"></div>', unsafe_allow_html=True)
 
 st.markdown('<div class="agent-badge">🤖 AI-Assisted QA Agent</div>', unsafe_allow_html=True)
 st.markdown('<h1 class="agent-title">Test Case Generator Agent</h1>', unsafe_allow_html=True)
@@ -252,7 +309,7 @@ if generate_clicked:
                 """
 
                 response = client.models.generate_content(
-                    model="gemini-2.5-flash",
+                    model="gemini-3.5-flash-lite",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
@@ -280,7 +337,28 @@ if generate_clicked:
 if st.session_state.generated_df is not None:
     df = st.session_state.generated_df
     st.write("")
-    st.subheader(f"📊 Generated Test Cases ({len(df)})")
+
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        df.to_excel(writer, index=False, sheet_name="TestCases")
+    excel_data = output.getvalue()
+
+    head_col, dl_col = st.columns([1.2, 1], vertical_alignment="center")
+    with head_col:
+        st.markdown(
+            f'<div class="results-heading">📊 Generated Test Cases ({len(df)})</div>',
+            unsafe_allow_html=True,
+        )
+    with dl_col:
+        st.download_button(
+            label="📥 Download Test Cases (Excel)",
+            data=excel_data,
+            file_name="QA_Agent_Test_Cases.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key="top_download_btn",
+        )
+
+    st.write("")
 
     for _, row in df.iterrows():
         with st.container(border=True):
@@ -299,17 +377,9 @@ if st.session_state.generated_df is not None:
                 unsafe_allow_html=True,
             )
 
-    st.write("")
-    output = io.BytesIO()
-    with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="TestCases")
-    excel_data = output.getvalue()
-
-    st.download_button(
-        label="📥 Download Test Cases (Excel)",
-        data=excel_data,
-        file_name="QA_Agent_Test_Cases.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    st.markdown(
+        '<a href="#top-section" class="scroll-top-btn" title="Back to Top">↑</a>',
+        unsafe_allow_html=True,
     )
 
 st.markdown("---")
