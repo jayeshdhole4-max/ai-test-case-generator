@@ -7,7 +7,6 @@ import pandas as pd
 from pydantic import BaseModel
 import streamlit as st
 
-# 1. Centered single-column layout with collapsed sidebar
 st.set_page_config(
     page_title="AI-Assisted QA Agent | Test Case Generator",
     page_icon="🤖",
@@ -15,41 +14,55 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# 2. Custom CSS for Badges, Gradient Buttons, Italic Watermark & Footer
 st.markdown(
     """
     <style>
+        .block-container {
+            padding-top: 2rem !important;
+            padding-bottom: 2rem !important;
+            max-width: 820px !important;
+        }
+
         .agent-badge {
             display: inline-block;
             background: linear-gradient(90deg, #1e3a8a 0%, #3b82f6 100%);
             color: white;
             padding: 5px 14px;
             border-radius: 20px;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: 600;
             letter-spacing: 0.4px;
-            margin-bottom: 8px;
-        }
-        .agent-subtitle {
-            color: #94a3b8;
-            font-size: 1.05rem;
             margin-bottom: 10px;
         }
 
-        /* Italic Watermark Placeholder inside Text Area */
+        .agent-title {
+            font-size: clamp(1.65rem, 3.5vw, 2.15rem);
+            font-weight: 700;
+            line-height: 1.2;
+            margin: 0 0 8px 0;
+            color: inherit;
+        }
+
+        .agent-subtitle {
+            color: #94a3b8;
+            font-size: clamp(0.92rem, 2vw, 1.02rem);
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
         div[data-testid="stTextArea"] textarea::placeholder {
             font-style: italic !important;
             color: rgba(148, 163, 184, 0.55) !important;
         }
 
-        /* Primary Button (Generate Test Cases) - Purple to Blue Gradient */
         div[data-testid="stButton"] button[kind="primary"] {
             background: linear-gradient(90deg, #6366f1 0%, #0ea5e9 100%) !important;
             color: #ffffff !important;
             border: none !important;
             border-radius: 10px !important;
             font-weight: 600 !important;
-            padding: 0.55rem 1.2rem !important;
+            min-width: 245px !important;
+            padding: 0.58rem 1.4rem !important;
             box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3) !important;
             transition: all 0.2s ease-in-out !important;
         }
@@ -59,14 +72,14 @@ st.markdown(
             box-shadow: 0 6px 18px rgba(14, 165, 233, 0.45) !important;
         }
 
-        /* Secondary Button (Reset) - Dark Sleek Button */
         div[data-testid="stButton"] button[kind="secondary"] {
             background-color: #1e2025 !important;
             color: #e2e8f0 !important;
             border: 1px solid #333842 !important;
             border-radius: 10px !important;
             font-weight: 500 !important;
-            padding: 0.55rem 1rem !important;
+            min-width: 110px !important;
+            padding: 0.58rem 1.1rem !important;
             transition: all 0.2s ease-in-out !important;
         }
         div[data-testid="stButton"] button[kind="secondary"]:hover {
@@ -74,14 +87,14 @@ st.markdown(
             border-color: #4b5563 !important;
         }
 
-        /* Download Button - Greenish Gradient matching Generate Button */
         div[data-testid="stDownloadButton"] button {
             background: linear-gradient(90deg, #059669 0%, #10b981 100%) !important;
             color: #ffffff !important;
             border: none !important;
             border-radius: 10px !important;
             font-weight: 600 !important;
-            padding: 0.55rem 1.4rem !important;
+            min-width: 245px !important;
+            padding: 0.58rem 1.4rem !important;
             box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3) !important;
             transition: all 0.2s ease-in-out !important;
         }
@@ -91,7 +104,65 @@ st.markdown(
             box-shadow: 0 6px 18px rgba(16, 185, 129, 0.45) !important;
         }
 
-        /* Copyright Footer */
+        .tc-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .tc-id-badge {
+            background-color: rgba(59, 130, 246, 0.18);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+        .tc-scenario-tag {
+            background-color: rgba(148, 163, 184, 0.14);
+            color: #cbd5e1;
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .tc-desc {
+            font-weight: 600;
+            font-size: 0.98rem;
+            margin-bottom: 10px;
+            line-height: 1.45;
+        }
+        .tc-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+        .tc-body {
+            font-size: 0.92rem;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 640px) {
+            .block-container {
+                padding-left: 1rem !important;
+                padding-right: 1rem !important;
+            }
+            div[data-testid="stButton"] button[kind="primary"],
+            div[data-testid="stButton"] button[kind="secondary"],
+            div[data-testid="stDownloadButton"] button {
+                width: 100% !important;
+                min-width: 100% !important;
+            }
+        }
+
         .custom-footer {
             text-align: center;
             color: #64748b;
@@ -105,7 +176,6 @@ st.markdown(
 )
 
 
-# 3. Pydantic Schema for Structured Output
 class TestCase(BaseModel):
     test_scenario: str
     test_case_id: str
@@ -118,7 +188,6 @@ class TestCaseList(BaseModel):
     test_cases: list[TestCase]
 
 
-# 4. Session State Initialization
 if "requirement_input" not in st.session_state:
     st.session_state.requirement_input = ""
 if "generated_df" not in st.session_state:
@@ -130,9 +199,8 @@ def reset_app():
     st.session_state.generated_df = None
 
 
-# 5. Top Header Section
 st.markdown('<div class="agent-badge">🤖 AI-Assisted QA Agent</div>', unsafe_allow_html=True)
-st.title("Test Case Generator Agent")
+st.markdown('<h1 class="agent-title">Test Case Generator Agent</h1>', unsafe_allow_html=True)
 st.markdown(
     '<p class="agent-subtitle">Analyze software requirements, uncover hidden edge cases, and export structured Excel test suites in seconds.</p>',
     unsafe_allow_html=True,
@@ -141,7 +209,6 @@ st.divider()
 
 api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
-# 6. Enter Requirement Box (Bordered Container)
 with st.container(border=True):
     st.subheader("📋 Enter Requirement")
 
@@ -155,15 +222,12 @@ with st.container(border=True):
         ),
     )
 
-    col1, col2 = st.columns([3, 1])
-    with col1:
-        generate_clicked = st.button(
-            "✨ Generate Test Cases", type="primary", use_container_width=True
-        )
-    with col2:
-        st.button("🔄 Reset", on_click=reset_app, use_container_width=True)
+    btn_col1, btn_col2, _ = st.columns([1.4, 0.8, 1.8])
+    with btn_col1:
+        generate_clicked = st.button("✨ Generate Test Cases", type="primary")
+    with btn_col2:
+        st.button("🔄 Reset", on_click=reset_app)
 
-# 7. AI Generation Logic
 if generate_clicked:
     if not api_key:
         st.error("Missing GEMINI_API_KEY. Please add it in Streamlit App Settings -> Secrets.")
@@ -188,7 +252,7 @@ if generate_clicked:
                 """
 
                 response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model="gemini-2.5-flash",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
@@ -213,24 +277,27 @@ if generate_clicked:
             except Exception as e:
                 st.error(f"Agent encountered an error: {e}")
 
-# 8. Generated Test Cases Section (Appears below only after generation)
 if st.session_state.generated_df is not None:
     df = st.session_state.generated_df
     st.write("")
-    st.subheader("📊 Generated Test Cases")
+    st.subheader(f"📊 Generated Test Cases ({len(df)})")
 
-    st.dataframe(
-        df,
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            "Test Scenario": st.column_config.TextColumn("Test Scenario", width="medium"),
-            "Test Case ID": st.column_config.TextColumn("Test Case ID", width="small"),
-            "Test Case Description": st.column_config.TextColumn("Test Case Description", width="medium"),
-            "Test Steps": st.column_config.TextColumn("Test Steps", width="large"),
-            "Expected Result": st.column_config.TextColumn("Expected Result", width="medium"),
-        },
-    )
+    for _, row in df.iterrows():
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="tc-header">
+                    <span class="tc-id-badge">{row['Test Case ID']}</span>
+                    <span class="tc-scenario-tag">{row['Test Scenario']}</span>
+                </div>
+                <div class="tc-desc">{row['Test Case Description']}</div>
+                <div class="tc-label">Test Steps</div>
+                <div class="tc-body">{row['Test Steps']}</div>
+                <div class="tc-label">Expected Result</div>
+                <div class="tc-body" style="margin-bottom: 0;">{row['Expected Result']}</div>
+                """,
+                unsafe_allow_html=True,
+            )
 
     st.write("")
     output = io.BytesIO()
@@ -245,7 +312,6 @@ if st.session_state.generated_df is not None:
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 
-# 9. Copyright Footer
 st.markdown("---")
 st.markdown(
     '<div class="custom-footer">© 2026 Jayesh Dhole • AI-Assisted QA Agent. All rights reserved.</div>',
