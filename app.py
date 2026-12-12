@@ -1,69 +1,96 @@
-import streamlit as st
+import io
+import json
+import os
+from google import genai
+from google.genai import types
 import pandas as pd
-from io import BytesIO
+from pydantic import BaseModel
+import streamlit as st
 
-# Page config
-st.set_page_config(page_title="AI Test Case Generator", layout="centered")
+st.set_page_config(page_title="AI Test Case Generator", page_icon="🧪", layout="wide")
+st.title("🧪 AI Test Case Generator")
+st.write("Paste a software requirement below to generate structured test cases and export them to Excel.")
 
-st.title("🤖 AI Test Case Generator")
-st.caption("GenAI-powered QA Assistant")
 
-st.divider()
+class TestCase(BaseModel):
+    test_scenario: str
+    test_case_id: str
+    test_case_description: str
+    test_steps: str
+    expected_result: str
 
-# Requirement input
-st.subheader("📋 Enter Requirement")
 
-with st.form("requirement_form"):
-    req_title = st.text_input("Requirement Title")
-    req_desc = st.text_area(
-        "Requirement Description",
-        placeholder="Example: User should be able to login using valid username and password"
-    )
-    generate = st.form_submit_button("🧠 Generate Test Cases")
+class TestCaseList(BaseModel):
+    test_cases: list[TestCase]
 
-# AI logic (simulation)
-def generate_test_cases(requirement_text):
-    data = [
-        {
-            "Test Scenario": "Valid Flow",
-            "Test Case ID": "TC_01",
-            "Test Case Description": "Verify functionality with valid input",
-            "Test Steps": "1. Enter valid data\n2. Click submit",
-            "Expected Result": "System processes successfully"
-        },
-        {
-            "Test Scenario": "Invalid Input",
-            "Test Case ID": "TC_02",
-            "Test Case Description": "Verify validation for invalid input",
-            "Test Steps": "1. Enter invalid data\n2. Click submit",
-            "Expected Result": "Validation error is shown"
-        },
-        {
-            "Test Scenario": "Boundary Case",
-            "Test Case ID": "TC_03",
-            "Test Case Description": "Verify boundary value handling",
-            "Test Steps": "1. Enter boundary value\n2. Click submit",
-            "Expected Result": "System handles boundary correctly"
-        }
-    ]
-    return pd.DataFrame(data)
 
-# Output
-if generate and req_desc:
-    st.divider()
-    st.subheader("📊 Generated Test Cases")
+api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
-    df = generate_test_cases(req_desc)
-    st.dataframe(df, use_container_width=True)
+requirement = st.text_area(
+    "Enter Feature / User Story Requirement:",
+    height=150,
+    placeholder="Example: When a user enters a promo code at checkout, validate if it is active and meets the ₹1,000 minimum cart value...",
+)
 
-    # Excel export
-    output = BytesIO()
-    with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        df.to_excel(writer, index=False, sheet_name="TestCases")
+if st.button("Generate Test Cases", type="primary"):
+    if not api_key:
+        st.error("Missing GEMINI_API_KEY. Please add it in Streamlit App Settings -> Secrets.")
+    elif not requirement.strip():
+        st.warning("Please enter a requirement first.")
+    else:
+        with st.spinner("Analyzing requirement and generating test cases..."):
+            try:
+                client = genai.Client(api_key=api_key)
+                prompt = f"""
+                You are a senior QA Engineer. Analyze the following software requirement and generate comprehensive test cases covering:
+                - Positive / Happy Path flows
+                - Negative / Invalid input validations
+                - Boundary value conditions
+                - Edge cases
 
-    st.download_button(
-        "⬇️ Download Test Cases (Excel)",
-        data=output.getvalue(),
-        file_name="AI_Test_Cases.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    )
+                Format 'test_steps' as numbered steps on separate lines (e.g., "1. Step one\\n2. Step two").
+                Use IDs like TC_01, TC_02, etc.
+
+                Requirement:
+                {requirement}
+                """
+
+                response = client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=TestCaseList,
+                        temperature=0.2,
+                    ),
+                )
+
+                data = json.loads(response.text)
+                rows = []
+                for tc in data["test_cases"]:
+                    rows.append({
+                        "Test Scenario": tc["test_scenario"],
+                        "Test Case ID": tc["test_case_id"],
+                        "Test Case Description": tc["test_case_description"],
+                        "Test Steps": tc["test_steps"],
+                        "Expected Result": tc["expected_result"],
+                    })
+
+                df = pd.DataFrame(rows)
+                st.success(f"Generated {len(df)} test cases!")
+                st.dataframe(df, use_container_width=True, hide_index=True)
+
+                output = io.BytesIO()
+                with pd.ExcelWriter(output, engine="openpyxl") as writer:
+                    df.to_excel(writer, index=False, sheet_name="TestCases")
+                excel_data = output.getvalue()
+
+                st.download_button(
+                    label="📥 Download Test Cases (Excel)",
+                    data=excel_data,
+                    file_name="AI_Test_Cases.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+
+            except Exception as e:
+                st.error(f"Error generating test cases: {e}")
