@@ -10,110 +10,30 @@ import streamlit as st
 st.set_page_config(
     page_title="AI-Assisted QA Agent | Test Case Generator",
     page_icon="🤖",
-    layout="wide",
+    layout="centered",
     initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
-        /* Hide default Streamlit top toolbar for a cleaner app look */
-        header[data-testid="stHeader"] {
-            background: transparent;
-        }
-        #MainMenu {
-            visibility: hidden;
-        }
-
-        /* Open, breathable container with generous spacing */
-        .block-container {
-            max-width: 880px !important;
-            padding-top: 3rem !important;
-            padding-bottom: 4rem !important;
-            padding-left: 2rem !important;
-            padding-right: 2rem !important;
-        }
-
-        /* Subtle Violet/Indigo Agent Pill Badge */
         .agent-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(139, 92, 246, 0.14);
-            border: 1px solid rgba(139, 92, 246, 0.45);
-            color: #c4b5fd;
-            padding: 6px 16px;
-            border-radius: 999px;
+            display: inline-block;
+            background: linear-gradient(90deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 5px 14px;
+            border-radius: 20px;
             font-size: 0.85rem;
             font-weight: 600;
             letter-spacing: 0.4px;
-            margin-bottom: 12px;
+            margin-bottom: 8px;
         }
-
         .agent-subtitle {
-            color: #9ca3af;
-            font-size: 1.05rem;
-            line-height: 1.6;
-            margin-top: -6px;
-            margin-bottom: 28px;
-        }
-
-        /* Distinct Emerald-Teal Primary Button */
-        div.stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, #10b981 0%, #0d9488 100%) !important;
-            color: #ffffff !important;
-            border: none !important;
-            border-radius: 10px !important;
-            padding: 0.6rem 1.5rem !important;
-            font-weight: 600 !important;
-            letter-spacing: 0.3px !important;
-            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28) !important;
-            transition: all 0.2s ease-in-out !important;
-        }
-
-        div.stButton > button[kind="primary"]:hover {
-            transform: translateY(-1px) !important;
-            box-shadow: 0 6px 18px rgba(16, 185, 129, 0.4) !important;
-        }
-
-        /* Clean Secondary Reset Button */
-        div.stButton > button[kind="secondary"] {
-            background: rgba(148, 163, 184, 0.08) !important;
-            border: 1px solid rgba(148, 163, 184, 0.35) !important;
-            border-radius: 10px !important;
-            padding: 0.6rem 1.3rem !important;
-            font-weight: 500 !important;
-            transition: all 0.2s ease-in-out !important;
-        }
-
-        div.stButton > button[kind="secondary"]:hover {
-            border-color: #cbd5e1 !important;
-            color: #f8fafc !important;
-        }
-
-        /* Indigo Download Button for Clear Visual Distinction */
-        div.stDownloadButton > button {
-            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
-            color: #ffffff !important;
-            border: none !important;
-            border-radius: 10px !important;
-            padding: 0.6rem 1.4rem !important;
-            font-weight: 600 !important;
-            margin-bottom: 12px !important;
-            box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3) !important;
-        }
-
-        /* Spacious Footer Copyright */
-        .footer-copy {
-            text-align: center;
-            color: #6b7280;
-            font-size: 0.85rem;
-            margin-top: 4rem;
-            padding-top: 1.25rem;
-            border-top: 1px solid rgba(148, 163, 184, 0.18);
+            color: #4b5563;
+            font-size: 1rem;
+            margin-bottom: 18px;
         }
     </style>
-
     <div class="agent-badge">🤖 AI-Assisted QA Agent</div>
     """,
     unsafe_allow_html=True,
@@ -152,28 +72,28 @@ def reset_app():
 api_key = st.secrets.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY")
 
 requirement = st.text_area(
-    "Enter your requirements:",
+    "Paste Requirement / User Story:",
     key="requirement_input",
-    height=160,
+    height=140,
     placeholder=(
         "Example: Users should be able to log in using a registered email and password. "
         "Display an error message for invalid credentials and lock the account after 3 failed attempts."
     ),
 )
 
-st.write("")  # Adds clean vertical breathing room before buttons
-
-btn_col1, btn_col2, _ = st.columns([1.6, 1.0, 4.4])
-with btn_col1:
-    generate_clicked = st.button("✨ Generate Test Cases", type="primary")
-with btn_col2:
-    st.button("🔄 Reset", type="secondary", on_click=reset_app)
+col1, col2 = st.columns([3, 1])
+with col1:
+    generate_clicked = st.button(
+        "✨ Generate Test Cases", type="primary", use_container_width=True
+    )
+with col2:
+    st.button("🔄 Reset", on_click=reset_app, use_container_width=True)
 
 if generate_clicked:
     if not api_key:
         st.error("Missing GEMINI_API_KEY. Please add it in Streamlit App Settings -> Secrets.")
     elif not requirement.strip():
-        st.warning("Please enter your requirements before running the QA Agent.")
+        st.warning("Please paste a requirement before running the QA Agent.")
     else:
         with st.spinner("🤖 QA Agent is analyzing requirements & designing test cases..."):
             try:
@@ -220,7 +140,6 @@ if generate_clicked:
 
 if st.session_state.generated_df is not None:
     df = st.session_state.generated_df
-    st.write("")
     st.divider()
     st.success(f"✅ QA Agent generated {len(df)} test cases!")
 
@@ -234,15 +153,10 @@ if st.session_state.generated_df is not None:
         data=excel_data,
         file_name="QA_Agent_Test_Cases.xlsx",
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        use_container_width=True,
     )
 
     st.dataframe(df, use_container_width=True, hide_index=True)
 
-st.markdown(
-    """
-    <div class="footer-copy">
-        © 2026 Jayesh Dhole • AI-Assisted QA Agent Prototype • All Rights Reserved
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+st.markdown("---")
+st.caption("Built by Jayesh Dhole • AI-Assisted QA Prototype")
