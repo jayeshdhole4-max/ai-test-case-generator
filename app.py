@@ -292,7 +292,7 @@ if generate_clicked:
         st.warning("Please enter a requirement before clicking Generate Test Cases.")
     else:
         with st.spinner("🤖 QA Agent is analyzing requirements & designing test cases..."):
-            try:
+            try:                
                 client = genai.Client(api_key=api_key)
                 prompt = f"""
                 You are a senior QA Automation & Test Design Agent. Analyze the following software requirement and generate comprehensive test cases covering:
@@ -308,17 +308,39 @@ if generate_clicked:
                 {requirement}
                 """
 
-                response = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=TestCaseList,
-                        temperature=0.2,
-                    ),
-                )
+                # Try primary model first, automatically fall back if high demand (503)
+                models_to_try = [
+                    "gemini-3.5-flash-lite",
+                    "gemini-2.5-flash-lite",
+                    "gemini-2.0-flash",
+                ]
+
+                response = None
+                last_error = None
+                for model_name in models_to_try:
+                    try:
+                        response = client.models.generate_content(
+                            model=model_name,
+                            contents=prompt,
+                            config=types.GenerateContentConfig(
+                                response_mime_type="application/json",
+                                response_schema=TestCaseList,
+                                temperature=0.2,
+                            ),
+                        )
+                        if response and response.text:
+                            break
+                    except Exception as model_err:
+                        last_error = model_err
+                        continue
+
+                if not response or not response.text:
+                    raise last_error or Exception(
+                        "All models are currently busy. Please try again in a moment."
+                    )
 
                 data = json.loads(response.text)
+
                 rows = []
                 for tc in data["test_cases"]:
                     rows.append({
