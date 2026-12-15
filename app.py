@@ -292,7 +292,7 @@ if generate_clicked:
         st.warning("Please enter a requirement before clicking Generate Test Cases.")
     else:
         with st.spinner("🤖 QA Agent is analyzing requirements & designing test cases..."):
-            try:                
+            try:
                 client = genai.Client(api_key=api_key)
                 prompt = f"""
                 You are a senior QA Automation & Test Design Agent. Analyze the following software requirement and generate comprehensive test cases covering:
@@ -308,15 +308,14 @@ if generate_clicked:
                 {requirement}
                 """
 
-                # Try primary model first, automatically fall back if high demand (503)
                 models_to_try = [
                     "gemini-3.5-flash-lite",
-                    "gemini-2.5-flash-lite",
-                    "gemini-2.0-flash",
+                    "gemini-3.8-flash",
+                    "gemini-3.6-flash",
+                    "gemini-4-hydrogen",
                 ]
 
                 response = None
-                last_error = None
                 for model_name in models_to_try:
                     try:
                         response = client.models.generate_content(
@@ -330,31 +329,37 @@ if generate_clicked:
                         )
                         if response and response.text:
                             break
-                    except Exception as model_err:
-                        last_error = model_err
+                    except Exception:
                         continue
 
-                if not response or not response.text:
-                    raise last_error or Exception(
-                        "All models are currently busy. Please try again in a moment."
+                if response and response.text:
+                    data = json.loads(response.text)
+
+                    rows = []
+                    for tc in data["test_cases"]:
+                        rows.append({
+                            "Test Scenario": tc["test_scenario"],
+                            "Test Case ID": tc["test_case_id"],
+                            "Test Case Description": tc["test_case_description"],
+                            "Test Steps": tc["test_steps"],
+                            "Expected Result": tc["expected_result"],
+                        })
+
+                    st.session_state.generated_df = pd.DataFrame(rows)
+                else:
+                    st.session_state.generated_df = None
+                    st.warning(
+                        "⏳ AI servers are currently experiencing high demand. "
+                        "Please wait a few seconds and click Generate Test Cases again!"
                     )
 
-                data = json.loads(response.text)
+            except Exception:
+                st.session_state.generated_df = None
+                st.warning(
+                    "⏳ AI servers are currently experiencing high demand. "
+                    "Please wait a few seconds and click Generate Test Cases again!"
+                )
 
-                rows = []
-                for tc in data["test_cases"]:
-                    rows.append({
-                        "Test Scenario": tc["test_scenario"],
-                        "Test Case ID": tc["test_case_id"],
-                        "Test Case Description": tc["test_case_description"],
-                        "Test Steps": tc["test_steps"],
-                        "Expected Result": tc["expected_result"],
-                    })
-
-                st.session_state.generated_df = pd.DataFrame(rows)
-
-            except Exception as e:
-                st.error(f"Agent encountered an error: {e}")
 
 if st.session_state.generated_df is not None:
     df = st.session_state.generated_df
